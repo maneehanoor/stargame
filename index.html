@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⭐ ULTRA PRO FIXED GAME</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: linear-gradient(to top, #000428, #004e92);
+  color: white;
+  text-align: center;
+  overflow: hidden;
+}
+
+h1 { margin: 6px; font-size: 20px; }
+
+#ui {
+  font-size: 14px;
+}
+
+#game {
+  position: relative;
+  width: 100vw;
+  height: 70vh;
+  overflow: hidden;
+  background: rgba(255,255,255,0.05);
+}
+
+.item {
+  position: absolute;
+  font-size: 26px;
+}
+
+.boom {
+  animation: explode 0.4s ease-out;
+}
+
+@keyframes explode {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+#basket {
+  position: absolute;
+  bottom: 10px;
+  width: 80px;
+  height: 18px;
+  background: gold;
+  border-radius: 10px;
+  transition: left 0.05s linear;
+}
+
+button {
+  padding: 8px 16px;
+  border: none;
+  background: #00c6ff;
+  border-radius: 5px;
+  margin: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>⭐ ULTRA PRO FIXED GAME</h1>
+
+<div id="ui">
+Score: <span id="score">0</span> |
+Level: <span id="level">1</span> |
+High: <span id="high">0</span> |
+Time: <span id="time">20</span>
+</div>
+
+<button onclick="startGame()">Start ▶</button>
+
+<div id="game">
+  <div id="basket"></div>
+</div>
+
+<script>
+
+let score = 0;
+let level = 1;
+let time = 20;
+let speed = 3;
+
+let spawnInterval, timerInterval;
+
+const game = document.getElementById("game");
+const basket = document.getElementById("basket");
+
+let high = localStorage.getItem("high") || 0;
+document.getElementById("high").innerText = high;
+
+/* START POSITION */
+basket.style.left = "50%";
+
+/* MOBILE + PC MOVE */
+function moveBasket(x) {
+  let rect = game.getBoundingClientRect();
+  let pos = x - rect.left - 40;
+
+  if (pos < 0) pos = 0;
+  if (pos > window.innerWidth - 80) pos = window.innerWidth - 80;
+
+  basket.style.left = pos + "px";
+}
+
+document.addEventListener("mousemove", e => moveBasket(e.clientX));
+document.addEventListener("touchmove", e => moveBasket(e.touches[0].clientX));
+
+/* SOUND */
+function sound(freq, time=0.1){
+  let ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let o = ctx.createOscillator();
+  o.frequency.value = freq;
+  o.connect(ctx.destination);
+  o.start();
+  o.stop(ctx.currentTime + time);
+}
+
+/* ⭐ FIXED SPAWN FUNCTION */
+function spawnItem() {
+
+  let item = document.createElement("div");
+  item.classList.add("item");
+
+  let type = Math.random() < 0.25 ? "bomb" : "star";
+  item.innerHTML = type === "bomb" ? "💣" : "⭐";
+  item.dataset.type = type;
+
+  let x = Math.random() * (window.innerWidth - 30);
+  let y = 0;
+
+  item.style.left = x + "px";
+  item.style.top = y + "px";
+
+  game.appendChild(item);
+
+  let hit = false; // ⭐ IMPORTANT FIX
+
+  let fall = setInterval(() => {
+
+    y += speed;
+    item.style.top = y + "px";
+
+    let b = basket.getBoundingClientRect();
+    let i = item.getBoundingClientRect();
+
+    // ⭐ STRICT COLLISION FIX
+    if (!hit &&
+        i.bottom >= b.top + 5 &&
+        i.top <= b.bottom &&
+        i.left < b.right &&
+        i.right > b.left
+    ) {
+      hit = true;
+
+      if (type === "bomb") {
+        item.classList.add("boom");
+        sound(200, 0.3);
+        setTimeout(() => gameOver(), 150);
+      } else {
+        score++;
+        sound(600, 0.1);
+        document.getElementById("score").innerText = score;
+      }
+
+      item.remove();
+      clearInterval(fall);
+      return;
+    }
+
+    if (y > window.innerHeight) {
+      item.remove();
+      clearInterval(fall);
+    }
+
+  }, 20);
+}
+
+/* START GAME */
+function startGame() {
+
+  score = 0;
+  level = 1;
+  time = 20;
+  speed = 3;
+
+  document.getElementById("score").innerText = score;
+  document.getElementById("level").innerText = level;
+  document.getElementById("time").innerText = time;
+
+  clearInterval(spawnInterval);
+  clearInterval(timerInterval);
+
+  spawnInterval = setInterval(spawnItem, 600);
+
+  timerInterval = setInterval(() => {
+
+    time--;
+    document.getElementById("time").innerText = time;
+
+    if (time % 5 === 0 && time > 0) {
+      level++;
+      speed++;
+      document.getElementById("level").innerText = level;
+    }
+
+    if (time <= 0) gameOver();
+
+  }, 1000);
+}
+
+/* GAME OVER */
+function gameOver() {
+
+  clearInterval(spawnInterval);
+  clearInterval(timerInterval);
+
+  if (score > high) {
+    high = score;
+    localStorage.setItem("high", high);
+    document.getElementById("high").innerText = high;
+  }
+
+  alert("💀 Game Over! Score: " + score);
+}
+
+</script>
+
+</body>
+</html>
